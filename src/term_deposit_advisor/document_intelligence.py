@@ -81,7 +81,7 @@ def main():
         ) as client:
             comparison = compare_pdf_pages(args.pdf, args.pages, client)
     except ImportError:
-        parser.exit(1, 'Pasang dependensi OCR dengan python -m pip install -e ".[hr,ocr]".\n')
+        parser.exit(1, 'Pasang dependensi OCR dengan python -m pip install -e ".[pdf,ocr]".\n')
     except (ValueError, PdfReadError, OSError) as error:
         parser.exit(1, f"{error}\n")
     except AzureError as error:

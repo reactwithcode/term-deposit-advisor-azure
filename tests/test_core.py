@@ -4,19 +4,19 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 import json
 import pytest
-from asisten_hr.embeddings import check_tokens
-from asisten_hr.retrieval import retrieve_with_scores
-from asisten_hr.generation import make_generator
-from asisten_hr.schemas import validate_answer
-from asisten_hr.pipeline import ask
+from term_deposit_advisor.embeddings import check_tokens
+from term_deposit_advisor.retrieval import retrieve_with_scores
+from term_deposit_advisor.generation import make_generator
+from term_deposit_advisor.schemas import validate_answer
+from term_deposit_advisor.pipeline import ask
 from frontend.app import build_app, render_result
 
 tokenizer = SimpleNamespace(encode_ordinary=lambda text: text.split())
 
 @pytest.fixture
 def doc():
-    return SimpleNamespace(page_content="Kutipan latihan tentang THR.", metadata={
-        "chunk_id": "hr/1", "title": "Dokumen HR uji", "source_url": "Dokumen HR uji, halaman 5",
+    return SimpleNamespace(page_content="Kutipan latihan tentang bunga deposito.", metadata={
+        "chunk_id": "td/1", "title": "Dokumen deposito uji", "source_url": "Dokumen deposito uji, halaman 5",
     })
 
 
@@ -34,22 +34,22 @@ def test_invalid_retrieval(store,question,k):
     store.similarity_search_with_score.assert_not_called()
 
 def test_retrieval_only(store):
-    result=ask('Kapan THR dibayar?',store,tokenizer)
+    result=ask('Berapa bunga deposito 12 bulan?',store,tokenizer)
     assert result['mode']=='retrieval_only' and result['status']=='not_generated' and 'answer' not in result
-    store.similarity_search_with_score.assert_called_once_with('Kapan THR dibayar?',k=3)
+    store.similarity_search_with_score.assert_called_once_with('Berapa bunga deposito 12 bulan?',k=3)
 
 @pytest.mark.parametrize('status,text,ids',[
-    ('answered','x',[]),('answered','x',['unknown']),('answered','x',['hr/1']*2),
-    ('insufficient_evidence','x',['hr/1']),('answered','   ',['hr/1'])])
+    ('answered','x',[]),('answered','x',['unknown']),('answered','x',['td/1']*2),
+    ('insufficient_evidence','x',['td/1']),('answered','   ',['td/1'])])
 def test_bad_citations(doc,status,text,ids):
     with pytest.raises(ValueError): validate_answer({'status':status,'answer':text,'citation_ids':ids},[doc])
 
 def test_generation_budget_and_ui_escaping(store,doc):
-    chain=SimpleNamespace(invoke=Mock(return_value={'status':'answered','answer':'[unsafe](https://example.org)','citation_ids':['hr/1']}))
+    chain=SimpleNamespace(invoke=Mock(return_value={'status':'answered','answer':'[unsafe](https://example.org)','citation_ids':['td/1']}))
     generate=make_generator(chain,max_calls=1)
     result=ask('question',store,tokenizer,generate)
     assert result['citations']==[doc.metadata]
-    assert json.loads(chain.invoke.call_args.args[0]['context'])[0]['chunk_id']=='hr/1'
+    assert json.loads(chain.invoke.call_args.args[0]['context'])[0]['chunk_id']=='td/1'
     assert '\\[' in render_result(result)
     with pytest.raises(RuntimeError): ask('question',store,tokenizer,generate)
     assert chain.invoke.call_count==1
@@ -70,12 +70,12 @@ def test_empty_evidence(store):
 def test_real_gradio_callback(store):
     import gradio as gr
 
-    generate = Mock(return_value={"status": "answered", "answer": "Jawaban uji.", "citation_ids": ["hr/1"]})
+    generate = Mock(return_value={"status": "answered", "answer": "Jawaban uji.", "citation_ids": ["td/1"]})
     rag = partial(ask, store=store, tokenizer=tokenizer, generate=generate)
     demo = build_app(rag)
     try:
         assert isinstance(demo, gr.ChatInterface)
-        assert "Dokumen HR uji, halaman 5" in demo.fn("Kapan THR dibayar?", [])
+        assert "Dokumen deposito uji, halaman 5" in demo.fn("Berapa bunga deposito 12 bulan?", [])
         assert "Jawaban belum bisa ditampilkan" in demo.fn("", [])
     finally:
         demo.close()

@@ -10,10 +10,10 @@ from azure.core.exceptions import ResourceNotFoundError
 from langchain_core.documents import Document
 from openai import RateLimitError
 
-from asisten_hr.embeddings import DIMENSIONS, get_tokenizer
-from asisten_hr.ingestion import read_handbooks
-from asisten_hr.pipeline import ask
-from asisten_hr.vector_store import AzureSearchStore, hr_index_name, index_documents
+from term_deposit_advisor.embeddings import DIMENSIONS, get_tokenizer
+from term_deposit_advisor.ingestion import read_handbooks
+from term_deposit_advisor.pipeline import ask
+from term_deposit_advisor.vector_store import AzureSearchStore, term_deposit_index_name, index_documents
 
 
 @pytest.fixture
@@ -24,8 +24,8 @@ def setup():
     vector = [0.1] * DIMENSIONS
     embeddings.embeddings.create.return_value.data = [SimpleNamespace(index=0, embedding=vector)]
     store = AzureSearchStore(search, embeddings, "embedding-test")
-    doc = Document(page_content="THR dibayarkan sebelum hari raya.", metadata={
-        "chunk_id": "hr/1", "title": "Permenaker 6", "source_url": "Permenaker 6, halaman 5",
+    doc = Document(page_content="Deposito Berjangka dapat dicairkan sebelum jatuh tempo sesuai ketentuan BCA.", metadata={
+    "chunk_id": "td/1", "title": "SnK Deposito", "source_url": "SnK Deposito, halaman 2",
     })
     return store, indexes, doc, vector
 
@@ -33,9 +33,9 @@ def setup():
 def test_missing_index_requires_explicit_write_and_existing_index_reuses(setup):
     store, indexes, doc, _ = setup
     tokenizer = get_tokenizer()
-    name = hr_index_name([doc], "https://test", store.deployment)
-    assert name.startswith("asisten-hr-v1-")
-    assert name != hr_index_name([doc], "https://test", "different-deployment")
+    name = term_deposit_index_name([doc], "https://test", store.deployment)
+    assert name.startswith("term-deposit-v1-")
+    assert name != term_deposit_index_name([doc], "https://test", "different-deployment")
     store.client.get_document_count.side_effect = [ResourceNotFoundError(), 1]
     with pytest.raises(ValueError, match="AZURE_SEARCH_ALLOW_INDEXING"):
         index_documents(store, indexes, name, [doc], tokenizer)
@@ -48,21 +48,21 @@ def test_missing_index_requires_explicit_write_and_existing_index_reuses(setup):
 def test_index_and_hybrid_search_preserve_citation(setup, monkeypatch):
     store, indexes, doc, vector = setup
     tokenizer = get_tokenizer()
-    monkeypatch.setattr("asisten_hr.vector_store.sleep", Mock())
+    monkeypatch.setattr("term_deposit_advisor.vector_store.sleep", Mock())
     store.client.get_document_count.side_effect = [
         ResourceNotFoundError(), ResourceNotFoundError(), 0, 1,
     ]
     store.client.upload_documents.return_value = [SimpleNamespace(succeeded=True)]
-    name = hr_index_name([doc], "https://test", store.deployment)
+    name = term_deposit_index_name([doc], "https://test", store.deployment)
     assert index_documents(store, indexes, name, [doc], tokenizer, allow_indexing=True) == 1
     schema = indexes.create_index.call_args.args[0]
     assert schema.name == name
     assert next(f for f in schema.fields if f.name == "vector").vector_search_dimensions == DIMENSIONS
     passage, = store.client.upload_documents.call_args.args[0]
-    assert passage["chunk_id"] == "hr/1"
+    assert passage["chunk_id"] == "td/1"
     store.client.search.return_value = [{**passage, "@search.score": .5}]
 
-    question = "Kapan THR dibayar?"
+    question = "Bagaimana ketentuan pencairan Deposito Berjangka?"
     assert ask(question, store, tokenizer)["evidence"] == [doc]
     query = store.client.search.call_args.kwargs
     assert query["search_text"] == question
@@ -72,19 +72,19 @@ def test_index_and_hybrid_search_preserve_citation(setup, monkeypatch):
 
 
 def test_pdf_ingestion_preserves_page_metadata():
-    pdf = Path(__file__).resolve().parents[1] / "data/raw/Permenaker No. 6 Tahun 2016 - THR.pdf"
+    pdf = Path(__file__).resolve().parents[1] / "data/bca/SnK-Deposito.pdf"
     documents = read_handbooks([pdf], get_tokenizer())
-    assert any("hari sebelum" in doc.page_content.lower() and "halaman 5" in doc.metadata["source_url"]
-               for doc in documents)
+    assert any("menolak transaksi" in doc.page_content.lower() and "halaman 2" in doc.metadata["source_url"]
+           for doc in documents)
 
 
 def test_partial_index_resumes_and_retries_throttled_batch(setup, monkeypatch):
     store, indexes, doc, vector = setup
     pause = Mock()
-    monkeypatch.setattr("asisten_hr.vector_store.sleep", pause)
-    other = doc.model_copy(update={"metadata": {**doc.metadata, "chunk_id": "hr/2"}})
+    monkeypatch.setattr("term_deposit_advisor.vector_store.sleep", pause)
+    other = doc.model_copy(update={"metadata": {**doc.metadata, "chunk_id": "td/2"}})
     store.client.get_document_count.side_effect = [1, 2]
-    store.client.search.return_value = [{"id": sha256(b"hr/1").hexdigest()}]
+    store.client.search.return_value = [{"id": sha256(b"td/1").hexdigest()}]
     store.client.upload_documents.return_value = [SimpleNamespace(succeeded=True)]
     response = httpx.Response(429, headers={"retry-after": "2"},
                               request=httpx.Request("POST", "https://demo.openai.azure.com"))
@@ -97,4 +97,4 @@ def test_partial_index_resumes_and_retries_throttled_batch(setup, monkeypatch):
     pause.assert_called_once_with(3)
     indexes.create_index.assert_not_called()
     uploaded, = store.client.upload_documents.call_args.args[0]
-    assert uploaded["chunk_id"] == "hr/2"
+    assert uploaded["chunk_id"] == "td/2"

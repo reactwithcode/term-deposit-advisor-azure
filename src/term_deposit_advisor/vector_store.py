@@ -1,4 +1,4 @@
-"""Build an isolated Azure AI Search index and retrieve HR policy excerpts."""
+"""Build an isolated Azure AI Search index and retrieve term deposit product excerpts."""
 import re
 from hashlib import sha256
 from time import monotonic, sleep
@@ -22,28 +22,28 @@ def search_endpoint(value):
     return endpoint
 
 
-def hr_index_name(documents, embedding_endpoint, deployment):
+def term_deposit_index_name(documents, embedding_endpoint, deployment):
     # A different corpus, deployment, or schema version gets its own index.
     digest = sha256(f"{embedding_endpoint}\n{deployment}\n{DIMENSIONS}\n".encode())
     for document in documents:
         digest.update(document.model_dump_json().encode())
-    return "asisten-hr-v1-" + digest.hexdigest()[:24]
+    return "term-deposit-v1-" + digest.hexdigest()[:24]
 
 
-def create_hr_index(index_client, name):
+def create_term_deposit_index(index_client, name):
     fields = [
         SimpleField(name="id", type=SearchFieldDataType.String, key=True),
-        SearchableField(name="text", type=SearchFieldDataType.String, analyzer_name="id.microsoft"),
-        SearchableField(name="title", type=SearchFieldDataType.String, analyzer_name="id.microsoft"),
+        SearchableField(name="text", type=SearchFieldDataType.String, analyzer_name="en.microsoft"),
+        SearchableField(name="title", type=SearchFieldDataType.String, analyzer_name="en.microsoft"),
         SimpleField(name="source", type=SearchFieldDataType.String),
         SimpleField(name="chunk_id", type=SearchFieldDataType.String),
         SearchField(name="vector", type=SearchFieldDataType.Collection(SearchFieldDataType.Single),
                     searchable=True, hidden=True, vector_search_dimensions=DIMENSIONS,
-                    vector_search_profile_name="hr-profile"),
+                    vector_search_profile_name="td-profile"),
     ]
     index = SearchIndex(name=name, fields=fields, vector_search=VectorSearch(
-        algorithms=[HnswAlgorithmConfiguration(name="hr-hnsw")],
-        profiles=[VectorSearchProfile(name="hr-profile", algorithm_configuration_name="hr-hnsw")],
+        algorithms=[HnswAlgorithmConfiguration(name="td-hnsw")],
+        profiles=[VectorSearchProfile(name="td-profile", algorithm_configuration_name="td-hnsw")],
     ))
     try:
         index_client.create_index(index)
@@ -116,7 +116,7 @@ def index_documents(store, index_client, index_name, documents, tokenizer, *, al
     if not allow_indexing:
         raise ValueError("Indeks belum siap. Gunakan AZURE_SEARCH_ALLOW_INDEXING=true untuk satu kali pengindeksan.")
     if count is None:
-        create_hr_index(index_client, index_name)
+        create_term_deposit_index(index_client, index_name)
         count = wait_for_index(store.client)
         if count == len(documents):
             return len(documents)
@@ -126,7 +126,7 @@ def index_documents(store, index_client, index_name, documents, tokenizer, *, al
     if count:
         existing = {hit["id"] for hit in store.client.search(search_text="*", select=["id"])}
         if not existing <= keyed.keys():
-            raise ValueError("Indeks berisi dokumen yang tidak sesuai dengan korpus HR.")
+            raise ValueError("Indeks berisi dokumen yang tidak sesuai dengan korpus produk deposito.")
     pending = [(key, doc) for key, doc in keyed.items() if key not in existing]
     for start in range(0, len(pending), 64):
         batch = pending[start:start + 64]

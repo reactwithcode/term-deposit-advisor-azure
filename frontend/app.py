@@ -13,7 +13,7 @@ def render_result(result):
     if result["mode"] == "local_statistics":
         return safe_text(result["answer"])
     if result["status"] == "insufficient_evidence":
-        return "Dokumen referensi HR yang tersedia belum mendukung jawaban untuk pertanyaan ini."
+        return "Dokumen produk deposito yang tersedia belum mendukung jawaban untuk pertanyaan ini."
 
     lines = [safe_text(result["answer"])]
     sources = dict.fromkeys(citation["source_url"] for citation in result["citations"])

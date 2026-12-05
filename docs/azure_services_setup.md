@@ -1,9 +1,9 @@
 # Siapkan Layanan Azure Sebelum Menulis Kode
 
-Panduan ini menyiapkan akun, layanan, dan izin untuk Asisten HR. Kerjakan tahap
+Panduan ini menyiapkan akun, layanan, dan izin untuk Asisten Deposito BCA. Kerjakan tahap
 1–3 untuk chatbot RAG. Tambahkan tahap 4 jika kelas akan mencoba OCR PDF.
-Setelah pemeriksaan pada tahap 5 selesai, mulai [code-along](hr_student_code_along.md)
-atau ikuti [urutan implementasi](hr_implementation_guide.md).
+Setelah pemeriksaan pada tahap 5 selesai, mulai [code-along](student_code_along.md)
+atau ikuti [urutan implementasi](implementation_guide.md).
 Gunakan akun dan resource milik kelas yang ditunjuk instruktur.
 
 | Yang disiapkan | Pilihan untuk kelas | Biaya |
@@ -104,7 +104,7 @@ tidak meluas ke seluruh subscription.
 4. Salin URL layanan dari **Overview**, misalnya
    `https://<nama-search>.search.windows.net`. Di **Indexes**, periksa kuota.
    Tier Free menyediakan maksimal **tiga indeks** dan **50 MB** penyimpanan
-   per layanan. Sisakan satu slot untuk korpus kelas. Jika indeks HR untuk
+   per layanan. Sisakan satu slot untuk korpus kelas. Jika indeks deposito untuk
    korpus dan deployment yang sama sudah lengkap, aplikasi akan memakainya ulang.
    Biarkan aplikasi membuat indeks khususnya pada pengisian pertama.
 
@@ -181,7 +181,7 @@ RUN_LIVE=false
 Biarkan `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT` kosong jika tahap 4 dilewati.
 `AZURE_OPENAI_API_KEY` kosong membuat aplikasi memakai Entra ID. Simpan
 `.env` di komputer dan periksa bahwa Git mengabaikannya. Setelah implementasi
-siap diuji, ikuti [langkah menjalankan aplikasi](../README.md#menjalankan-asisten-kebijakan-hr)
+siap diuji, ikuti [langkah menjalankan aplikasi](../README.md#run-the-assistant)
 untuk mengaktifkan `RUN_LIVE=true` dan memberi izin pengisian indeks satu kali.
 
 ## 6. Periksa Tagihan Setelah Uji Langsung

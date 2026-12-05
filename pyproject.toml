@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "asisten-hr-azure"
+name = "term-deposit-advisor-azure"
 version = "0.2.0"
-description = "Asisten Kebijakan HR dengan Microsoft Foundry dan statistik attrition lokal"
+description = "Asisten deposito berjangka BCA dengan Microsoft Foundry, Azure AI Search, dan statistik lokal"
 requires-python = ">=3.11,<3.14"
 dependencies = [
   "langchain-core", "langchain-text-splitters", "tiktoken",
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-hr = ["pypdf"]
+pdf = ["pypdf"]
 ocr = ["azure-ai-formrecognizer>=3.3,<4"]
 dev = ["pytest", "httpx"]
 

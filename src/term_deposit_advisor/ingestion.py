@@ -23,13 +23,13 @@ def split_documents(documents, tokenizer, chunk_size=96, chunk_overlap=16):
 
 
 def read_handbooks(paths, tokenizer):
-    """Extract and split HR PDFs while preserving the source page of each passage."""
+    """Extract and split Deposit Advisor PDFs while preserving the source page of each passage."""
     from pypdf import PdfReader
 
     pages = []
     for path in paths:
         if path.suffix.lower() != ".pdf" or not path.is_file():
-            raise ValueError(f"Input harus berupa PDF referensi HR yang tersedia: {path.name}")
+            raise ValueError(f"Input harus berupa PDF referensi Deposito yang tersedia: {path.name}")
         document_pages = []
         # Simpan nomor halaman sebelum memecah teks agar setiap kutipan tetap bisa dilacak.
         for number, page in enumerate(PdfReader(path).pages, 1):
@@ -41,5 +41,5 @@ def read_handbooks(paths, tokenizer):
     chunks = split_documents(pages, tokenizer)
     # Nomori setelah semua PDF digabung agar ID kutipan unik di seluruh indeks.
     for number, chunk in enumerate(chunks, 1):
-        chunk.metadata["chunk_id"] = f"hr/{number}"
+        chunk.metadata["chunk_id"] = f"td/{number}"
     return chunks
