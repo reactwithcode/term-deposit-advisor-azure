@@ -160,3 +160,17 @@ def test_hr_chat_shows_examples_and_cited_sources_before_details():
         assert "</details>" in details
     finally:
         demo.close()
+
+def test_unsupported_dataset_question_is_not_sent_to_pdf_search(tmp_path):
+    rag = Mock()
+    result = answer_policy("Berapa rata-rata durasi panggilan di dataset?", rag, tmp_path / "unused.csv")
+    assert result["mode"] == "local_statistics"
+    assert result["status"] == "insufficient_evidence"
+    rag.assert_not_called()
+
+
+def test_product_question_with_nasabah_still_reaches_pdf_search(tmp_path):
+    rag = Mock()
+    question = "Apa syarat nasabah untuk mencairkan deposito sebelum jatuh tempo?"
+    assert answer_policy(question, rag, tmp_path / "unused.csv") is rag.return_value
+    rag.assert_called_once_with(question)

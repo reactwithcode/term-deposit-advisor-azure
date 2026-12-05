@@ -165,11 +165,21 @@ def answer_policy(question, policy_rag, dataset_csv):
         return policy_rag(question)
     wants_age = re.search(r"\b(?:usia|umur)\b", question, re.I)
     wants_top = re.search(r"\b(?:paling banyak|paling sering|terbanyak|tertinggi)\b", question, re.I)
+    wants_bottom = re.search(r"\b(?:paling sedikit|paling jarang|terendah|tersedikit)\b", question, re.I)
     wants_rate = re.search(r"\b(?:persentase|tingkat|rasio|proporsi|rate|bandingkan)\b", question, re.I)
+    names_dataset = re.search(r"\b(?:dataset|kampanye|telemarketing|portugal|uci)\b", question, re.I)  
+
     if wants_age and wants_top and not wants_rate:
         return {"mode": "local_statistics", "status": "answered", "answer": top_subscriber_ages(dataset_csv)}
+    if wants_age and wants_bottom and not wants_rate:
+        return {"mode": "local_statistics", "status": "answered", "answer": bottom_subscriber_ages(dataset_csv)}
     if wants_age and wants_rate:
         return {"mode": "local_statistics", "status": "answered", "answer": compare_subscription_by_age(dataset_csv)}
+    if names_dataset: 
+        return {"mode": "local_statistics", "status": "insufficient_evidence",
+                "answer": "Statistik itu belum bisa dihitung dari dataset. Saya bisa menghitung usia dengan "
+                          "pelanggan deposito terbanyak atau tersedikit, dan membandingkan tingkat berlangganan "
+                          "di bawah dan di atas median usia. Dataset berasal dari bank di Portugal, bukan BCA."}
     return policy_rag(question)
 
 def _read_rows(path, needed):
@@ -191,6 +201,14 @@ def top_subscriber_ages(path):
     return (f"Usia {' dan '.join(ages)} tahun paling banyak berlangganan deposito, {cases} nasabah."
             "\n\nSumber: UCI Bank Marketing (bank Portugal, bukan BCA), dihitung lokal dari baris dengan y=yes.")
 
+def bottom_subscriber_ages(path):
+    counts = Counter(int(r["age"]) for r in _read_rows(path, {"age", "y"}) if r["y"] == "yes")
+    lowest = min(counts.values(), default=0)
+    if not lowest:
+        return "CSV tidak memuat nasabah dengan y=yes."
+    ages = [str(a) for a in sorted(counts) if counts[a] == lowest]
+    return (f"Usia {' dan '.join(ages)} tahun paling sedikit berlangganan deposito, {lowest} nasabah masing-masing."
+            "\n\nSumber: UCI Bank Marketing (bank Portugal, bukan BCA), dihitung lokal dari baris dengan y=yes.")
 
 def compare_subscription_by_age(path):
     """Bandingkan tingkat berlangganan di bawah dan di atas median usia."""
