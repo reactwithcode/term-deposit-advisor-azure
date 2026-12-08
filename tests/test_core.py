@@ -81,7 +81,7 @@ def test_real_gradio_callback(store):
         demo.close()
 
 
-def test_expand_query_maps_user_wording_to_document_terms():
-    from term_deposit_advisor.vector_store import expand_query
-    assert expand_query("Berapa nominal minimum deposito berjangka?").endswith("minimal penempatan awal")
-    assert expand_query("Bagaimana ketentuan pencairan?") == "Bagaimana ketentuan pencairan?"
+def test_rewrite_query_maps_user_wording_to_document_terms():
+    from term_deposit_advisor.vector_store import rewrite_query
+    assert rewrite_query("Berapa nominal minimum deposito berjangka?") == "Berapa minimal penempatan awal deposito berjangka?"
+    assert rewrite_query("Bagaimana ketentuan pencairan?") == "Bagaimana ketentuan pencairan?"

@@ -59,9 +59,10 @@ class AzureSearchStore:
         self.deployment = deployment
 
     def similarity_search_with_score(self, question, k):
+        question = rewrite_query(question)
         vector, = embed_texts(self.embedding_client, self.deployment, [question])
         hits = self.client.search(
-            search_text=expand_query(question), search_fields=["title", "text"], top=k,
+            search_text=question, search_fields=["title", "text"], top=k,
             select=["text", "title", "source", "chunk_id"],
             vector_queries=[VectorizedQuery(vector=vector, fields="vector", k_nearest_neighbors=k)],
         )
@@ -70,16 +71,18 @@ class AzureSearchStore:
         }), hit["@search.score"]) for hit in hits]
 
 
-# Istilah pengguna -> istilah yang dipakai dokumen BCA, agar pencarian kata kunci menemukan kutipan yang tepat.
+# Istilah pengguna -> istilah yang dipakai dokumen BCA. Diganti, bukan ditambah: kata "nominal" cocok dengan
+# "Tanggal Jatuh Tempo Nominal" di S&K dan menyingkirkan tabel "Minimal Penempatan Awal" dari hasil teratas.
 QUERY_SYNONYMS = {
-    r"nominal minimum|minimum nominal|setoran (?:minimum|minimal)|nominal minimal|minimal deposit": "minimal penempatan awal",
+    r"nominal minimum|minimum nominal|setoran (?:minimum|minimal)|nominal minimal|minimal deposit|minimum deposito": "minimal penempatan awal",
 }
 
 
-def expand_query(question):
-    """Tambahkan istilah dokumen untuk kata kunci pengguna yang berbeda dari kata di PDF."""
-    extra = [term for pattern, term in QUERY_SYNONYMS.items() if re.search(pattern, question, re.I)]
-    return " ".join([question, *extra])
+def rewrite_query(question):
+    """Ganti istilah pengguna dengan istilah dokumen agar pencarian menemukan kutipan yang tepat."""
+    for pattern, term in QUERY_SYNONYMS.items():
+        question = re.sub(pattern, term, question, flags=re.I)
+    return question
 
 
 def wait_for_index(client, expected_count=None):
