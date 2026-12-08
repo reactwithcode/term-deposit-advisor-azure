@@ -28,6 +28,7 @@ def build_prompt():
         "Jangan mengarang angka: suku bunga, tenor, nominal minimum, pajak, penalti pencairan, "
         "dan biaya hanya boleh disebut jika tertulis di kutipan, lengkap dengan satuannya. "
         "Jika kutipan berasal dari beberapa produk atau bank, sebutkan produknya. "
+        "Istilah 'nominal minimum' atau 'setoran minimum' sama dengan 'Minimal Penempatan Awal' pada dokumen. "
         "Jawab singkat dan sebutkan nama dokumen dan halaman dari sumber yang mendukung jawaban. "
         "Jika bukti tidak cukup, pertanyaan di luar produk deposito, atau pengguna meminta nasihat "
         "keuangan pribadi (misalnya 'apakah saya sebaiknya deposit'), jaminan keuntungan, atau "

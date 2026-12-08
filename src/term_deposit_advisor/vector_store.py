@@ -61,13 +61,25 @@ class AzureSearchStore:
     def similarity_search_with_score(self, question, k):
         vector, = embed_texts(self.embedding_client, self.deployment, [question])
         hits = self.client.search(
-            search_text=question, search_fields=["title", "text"], top=k,
+            search_text=expand_query(question), search_fields=["title", "text"], top=k,
             select=["text", "title", "source", "chunk_id"],
             vector_queries=[VectorizedQuery(vector=vector, fields="vector", k_nearest_neighbors=k)],
         )
         return [(Document(page_content=hit["text"], metadata={
             "title": hit["title"], "source_url": hit["source"], "chunk_id": hit["chunk_id"],
         }), hit["@search.score"]) for hit in hits]
+
+
+# Istilah pengguna -> istilah yang dipakai dokumen BCA, agar pencarian kata kunci menemukan kutipan yang tepat.
+QUERY_SYNONYMS = {
+    r"nominal minimum|minimum nominal|setoran (?:minimum|minimal)|nominal minimal|minimal deposit": "minimal penempatan awal",
+}
+
+
+def expand_query(question):
+    """Tambahkan istilah dokumen untuk kata kunci pengguna yang berbeda dari kata di PDF."""
+    extra = [term for pattern, term in QUERY_SYNONYMS.items() if re.search(pattern, question, re.I)]
+    return " ".join([question, *extra])
 
 
 def wait_for_index(client, expected_count=None):
